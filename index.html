@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>통합 함수 & 도형 실험실</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; display: flex; flex-direction: column; align-items: center; background: #f0f2f5; color: #333; margin: 0; padding: 20px; }
+        .container { background: #fff; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 900px; display: flex; gap: 20px; flex-wrap: wrap; }
+        
+        .controls { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 15px; }
+        .canvas-area { flex: 1.5; min-width: 400px; position: relative; display: flex; justify-content: center; }
+        
+        h2 { margin-top: 0; color: #2c3e50; font-size: 22px; text-align: center; }
+        .mode-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+        .mode-btn { flex: 1 1 calc(33% - 5px); padding: 8px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; background: #ecf0f1; color: #7f8c8d; font-size: 13px; }
+        .mode-btn.active { background: #2980b9; color: white; }
+        
+        .slider-group { background: #f8f9fa; padding: 15px; border-radius: 12px; border: 1px solid #dfe6e9; display: none; }
+        .slider-group.active { display: block; }
+        .slider-label { display: flex; justify-content: space-between; margin-bottom: 5px; font-weight: bold; color: #34495e; font-size: 14px; margin-top: 10px; }
+        input[type=range] { width: 100%; cursor: pointer; accent-color: #2980b9; }
+        
+        canvas { background: white; border: 2px solid #bdc3c7; border-radius: 15px; cursor: crosshair; }
+        
+        .zoom-controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; background: #e8f4f8; padding: 10px; border-radius: 10px; font-weight: bold; color: #2980b9; }
+        .equation-display { font-family: 'Times New Roman', serif; font-size: 24px; font-style: italic; color: #2980b9; margin: 10px 0; text-align: center; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="controls">
+            <h2>📈 통합 함수 & 도형 실험실</h2>
+            
+            <div class="mode-buttons">
+                <button id="btnLin" class="mode-btn active" onclick="setMode('linear')">일차함수</button>
+                <button id="btnQuad" class="mode-btn" onclick="setMode('quad')">이차함수</button>
+                <button id="btnCub" class="mode-btn" onclick="setMode('cubic')">삼차함수</button>
+                <button id="btnInv" class="mode-btn" onclick="setMode('inverse')">반비례</button>
+                <button id="btnCir" class="mode-btn" onclick="setMode('circle')" style="background-color: #27ae60; color: white;">원의방정식</button>
+            </div>
+
+            <div class="equation-display" id="eqText">y = 1x + 0</div>
+
+            <div id="linearSliders" class="slider-group active">
+                <div class="slider-label">기울기 (a): <span id="valA_L">1</span></div>
+                <input type="range" id="slopeA" min="-10" max="10" step="0.1" value="1">
+                <div class="slider-label">y절편 (b): <span id="valB_L">0</span></div>
+                <input type="range" id="interceptB" min="-10" max="10" step="0.1" value="0">
+            </div>
+
+            <div id="quadSliders" class="slider-group">
+                <div class="slider-label">x² 계수 (a): <span id="valA_Q">1</span></div>
+                <input type="range" id="qA" min="-5" max="5" step="0.1" value="1">
+                <div class="slider-label">x 계수 (b): <span id="valB_Q">0</span></div>
+                <input type="range" id="qB" min="-10" max="10" step="0.1" value="0">
+                <div class="slider-label">상수 (c): <span id="valC_Q">0</span></div>
+                <input type="range" id="qC" min="-10" max="10" step="0.1" value="0">
+            </div>
+
+            <div id="cubicSliders" class="slider-group">
+                <div class="slider-label">x³ 계수 (a): <span id="valA_C">1</span></div>
+                <input type="range" id="cA" min="-5" max="5" step="0.1" value="1">
+                <div class="slider-label">x² 계수 (b): <span id="valB_C">0</span></div>
+                <input type="range" id="cB" min="-10" max="10" step="0.1" value="0">
+                <div class="slider-label">x 계수 (c): <span id="valC_C">0</span></div>
+                <input type="range" id="cC" min="-10" max="10" step="0.1" value="0">
+                <div class="slider-label">상수 (d): <span id="valD_C">0</span></div>
+                <input type="range" id="cD" min="-10" max="10" step="0.1" value="0">
+            </div>
+
+            <div id="inverseSliders" class="slider-group">
+                <div class="slider-label">비례상수 (a): <span id="valA_I">1</span></div>
+                <input type="range" id="iA" min="-20" max="20" step="0.5" value="1">
+                <div style="font-size:12px; color:#e74c3c; margin-top:10px;">* x=0 일 때는 함숫값이 없습니다.</div>
+            </div>
+
+            <div id="circleSliders" class="slider-group" style="border-color: #2ecc71; background-color: #f9fff9;">
+                <div class="slider-label">중심 x좌표 (h): <span id="valH_C">0</span></div>
+                <input type="range" id="cH" min="-15" max="15" step="0.5" value="0">
+                <div class="slider-label">중심 y좌표 (k): <span id="valK_C">0</span></div>
+                <input type="range" id="cK" min="-15" max="15" step="0.5" value="0">
+                <div class="slider-label">반지름 (r): <span id="valR_C">5</span></div>
+                <input type="range" id="cR" min="0.5" max="15" step="0.5" value="5">
+            </div>
+
+            <div class="zoom-controls">
+                <span>🔍 눈금 줌(Zoom)</span>
+                <input type="range" id="zoomRange" min="10" max="150" value="40">
+            </div>
+        </div>
+
+        <div class="canvas-area">
+            <canvas id="graphCanvas" width="500" height="500"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        let mode = 'linear'; 
+        
+        let scale = 40; 
+        const width = canvas.width;
+        const height = canvas.height;
+        const originX = width / 2;
+        const originY = height / 2;
+
+        function setMode(m) {
+            mode = m;
+            // 모든 버튼 스타일 초기화
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if(btn.id === 'btnCir') {
+                    btn.style.backgroundColor = '#ecf0f1';
+                    btn.style.color = '#7f8c8d';
+                }
+            });
+            document.querySelectorAll('.slider-group').forEach(group => group.classList.remove('active'));
+            
+            // 선택된 모드 활성화
+            if(mode === 'linear') {
+                document.getElementById('btnLin').classList.add('active');
+                document.getElementById('linearSliders').classList.add('active');
+            } else if(mode === 'quad') {
+                document.getElementById('btnQuad').classList.add('active');
+                document.getElementById('quadSliders').classList.add('active');
+            } else if(mode === 'cubic') {
+                document.getElementById('btnCub').classList.add('active');
+                document.getElementById('cubicSliders').classList.add('active');
+            } else if(mode === 'inverse') {
+                document.getElementById('btnInv').classList.add('active');
+                document.getElementById('inverseSliders').classList.add('active');
+            } else if(mode === 'circle') {
+                const cirBtn = document.getElementById('btnCir');
+                cirBtn.classList.add('active');
+                cirBtn.style.backgroundColor = '#27ae60';
+                cirBtn.style.color = 'white';
+                document.getElementById('circleSliders').classList.add('active');
+            }
+            draw();
+        }
+
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', () => {
+                scale = parseFloat(document.getElementById('zoomRange').value);
+                draw();
+            });
+        });
+
+        function toScreenX(mathX) { return originX + mathX * scale; }
+        function toScreenY(mathY) { return originY - mathY * scale; }
+
+        function drawGrid() {
+            ctx.clearRect(0, 0, width, height);
+            
+            ctx.strokeStyle = '#ecf0f1';
+            ctx.lineWidth = 1;
+            for(let x = originX % scale; x < width; x += scale) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+            }
+            for(let y = originY % scale; y < height; y += scale) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#2c3e50';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, height); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(width, originY); ctx.stroke();
+
+            if (scale > 20) {
+                ctx.fillStyle = '#7f8c8d';
+                ctx.font = '10px Arial';
+                for(let i = -30; i <= 30; i++) {
+                    if(i === 0) continue;
+                    ctx.fillText(i, toScreenX(i) - 5, originY + 15);
+                    ctx.fillText(i, originX - 25, toScreenY(i) + 4);
+                }
+            }
+        }
+
+        function drawPoint(x, y, label, color) {
+            const sx = toScreenX(x);
+            const sy = toScreenY(y);
+            if(sx < -20 || sx > width+20 || sy < -20 || sy > height+20) return;
+
+            ctx.beginPath();
+            ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.stroke();
+            ctx.font = 'bold 12px Malgun Gothic';
+            ctx.fillText(label, sx + 8, sy - 8);
+        }
+
+        function draw() {
+            drawGrid();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#2980b9'; 
+            ctx.beginPath();
+
+            if (mode === 'linear') {
+                const a = parseFloat(document.getElementById('slopeA').value);
+                const b = parseFloat(document.getElementById('interceptB').value);
+                document.getElementById('valA_L').innerText = a; document.getElementById('valB_L').innerText = b;
+                document.getElementById('eqText').innerText = `y = ${a}x ${b >= 0 ? '+ '+b : '- '+Math.abs(b)}`;
+
+                const x1 = -width/scale; const x2 = width/scale;
+                ctx.moveTo(toScreenX(x1), toScreenY(a * x1 + b));
+                ctx.lineTo(toScreenX(x2), toScreenY(a * x2 + b));
+                ctx.stroke();
+
+                if(a !== 0) drawPoint(-b/a, 0, `x절편`, '#e17055');
+                drawPoint(0, b, `y절편`, '#00b894');
+
+            } else if (mode === 'quad') {
+                const a = parseFloat(document.getElementById('qA').value);
+                const b = parseFloat(document.getElementById('qB').value);
+                const c = parseFloat(document.getElementById('qC').value);
+                document.getElementById('valA_Q').innerText = a; document.getElementById('valB_Q').innerText = b; document.getElementById('valC_Q').innerText = c;
+                document.getElementById('eqText').innerText = `y = ${a}x² ${b >= 0 ? '+ '+b : '- '+Math.abs(b)}x ${c >= 0 ? '+ '+c : '- '+Math.abs(c)}`;
+
+                for(let px = 0; px <= width; px += 2) {
+                    let mx = (px - originX) / scale;
+                    let my = a * mx * mx + b * mx + c;
+                    if(px === 0) ctx.moveTo(px, toScreenY(my)); else ctx.lineTo(px, toScreenY(my));
+                }
+                ctx.stroke(); 
+
+                if (a !== 0) {
+                    let vx = -b / (2 * a); let vy = a * vx * vx + b * vx + c;
+                    drawPoint(vx, vy, `꼭짓점`, '#e84393');
+                }
+                drawPoint(0, c, `y절편`, '#00b894');
+
+            } else if (mode === 'cubic') {
+                // ... (삼차함수 로직 동일)
+                const a = parseFloat(document.getElementById('cA').value);
+                const b = parseFloat(document.getElementById('cB').value);
+                const c = parseFloat(document.getElementById('cC').value);
+                const d = parseFloat(document.getElementById('cD').value);
+                document.getElementById('valA_C').innerText = a; document.getElementById('valB_C').innerText = b; 
+                document.getElementById('valC_C').innerText = c; document.getElementById('valD_C').innerText = d;
+                document.getElementById('eqText').innerText = `y = ${a}x³ ${b >= 0 ? '+ '+b : '- '+Math.abs(b)}x² ${c >= 0 ? '+ '+c : '- '+Math.abs(c)}x ${d >= 0 ? '+ '+d : '- '+Math.abs(d)}`;
+                
+                ctx.strokeStyle = '#8e44ad';
+                for(let px = 0; px <= width; px += 2) {
+                    let mx = (px - originX) / scale;
+                    let my = a * mx * mx * mx + b * mx * mx + c * mx + d;
+                    if(px === 0) ctx.moveTo(px, toScreenY(my)); else ctx.lineTo(px, toScreenY(my));
+                }
+                ctx.stroke();
+                drawPoint(0, d, `y절편`, '#00b894');
+
+            } else if (mode === 'inverse') {
+                // ... (반비례 로직 동일)
+                const a = parseFloat(document.getElementById('iA').value);
+                document.getElementById('valA_I').innerText = a;
+                document.getElementById('eqText').innerText = `y = ${a} / x`;
+                
+                ctx.strokeStyle = '#d35400';
+                
+                ctx.beginPath();
+                for(let px = 0; px < originX; px += 2) {
+                    let mx = (px - originX) / scale; let my = a / mx;
+                    if (px === 0) ctx.moveTo(px, toScreenY(my)); else ctx.lineTo(px, toScreenY(my));
+                }
+                ctx.stroke();
+
+                ctx.beginPath();
+                for(let px = originX + 2; px <= width; px += 2) {
+                    let mx = (px - originX) / scale; let my = a / mx;
+                    if (px === originX + 2) ctx.moveTo(px, toScreenY(my)); else ctx.lineTo(px, toScreenY(my));
+                }
+                ctx.stroke();
+
+            } else if (mode === 'circle') {
+                // [신규] 원의 방정식 로직
+                const h = parseFloat(document.getElementById('cH').value);
+                const k = parseFloat(document.getElementById('cK').value);
+                const r = parseFloat(document.getElementById('cR').value);
+                
+                document.getElementById('valH_C').innerText = h;
+                document.getElementById('valK_C').innerText = k;
+                document.getElementById('valR_C').innerText = r;
+
+                // 수식 예쁘게 만들기 (0일때와 부호 처리)
+                let strX = h === 0 ? "x²" : (h > 0 ? `(x - ${h})²` : `(x + ${Math.abs(h)})²`);
+                let strY = k === 0 ? "y²" : (k > 0 ? `(y - ${k})²` : `(y + ${Math.abs(k)})²`);
+                let rSquared = parseFloat((r * r).toFixed(2)); // 부동소수점 오차 방지
+
+                document.getElementById('eqText').innerText = `${strX} + ${strY} = ${rSquared}`;
+
+                // 원 그리기 (녹색 선)
+                ctx.strokeStyle = '#27ae60';
+                ctx.beginPath();
+                // arc(x, y, 반지름, 시작각도, 끝각도)
+                ctx.arc(toScreenX(h), toScreenY(k), r * scale, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // 중심점 찍기
+                drawPoint(h, k, `중심(${h}, ${k})`, '#e74c3c');
+            }
+        }
+
+        // 앱 시작 시 강제로 'linear' 모드로 초기화
+        setMode('linear');
+    </script>
+</body>
+</html>
